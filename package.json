@@ -1,0 +1,26 @@
+{
+  "name": "alpr-deployment",
+  "version": "1.0.0",
+  "description": "Automatic License Plate Recognition System",
+  "main": "server.py",
+  "scripts": {
+    "start": "python server.py",
+    "dev": "python server.py",
+    "build": "echo 'Build completed'",
+    "deploy": "echo 'Deploy to production'"
+  },
+  "keywords": [
+    "alpr",
+    "license-plate",
+    "recognition",
+    "ai",
+    "computer-vision"
+  ],
+  "author": "ALPR Team",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "python": ">=3.8"
+  }
+}

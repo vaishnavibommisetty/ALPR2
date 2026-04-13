@@ -1,0 +1,30 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  command = "echo 'Build completed - no dependencies needed'"
+
+[build.environment]
+  PYTHON_VERSION = "3.9"
+  PIP_NO_CACHE_DIR = "1"
+  PIP_DISABLE_PIP_VERSION_CHECK = "1"
+  PIP_SRC_CACHE = "/tmp/pip-cache"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/health"
+  to = "/.netlify/functions/health"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 404
+
+[dev]
+  publish = "public"
+  functions = "netlify/functions"
+  targetPort = 8888

@@ -1,0 +1,32 @@
+# Production Requirements - Optimized for Deployment
+# Core Flask Application
+Flask>=2.3.0
+Flask-SQLAlchemy>=3.0.0
+Werkzeug>=2.3.0
+
+# Essential Image Processing
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# Core ALPR Components
+# Only essential OCR components to reduce size
+pytesseract>=0.3.10
+easyocr>=1.7.0
+
+# Security
+bcrypt>=4.0.0
+
+# Production Server
+gunicorn>=21.2.0
+
+# Testing (for deployment validation)
+pytest>=7.4.0
+pytest-flask>=1.2.0
+
+# Optional: Excel Export (if needed)
+pandas>=1.5.0
+openpyxl>=3.1.0
+
+# Note: Heavy ML libraries removed for deployment
+# ultralytics, torch, torchvision, opencv-python, scipy, matplotlib
+# These are loaded dynamically or not needed for core functionality

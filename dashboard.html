@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ALPR System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+        }
+
+        .dashboard-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+
+        .card h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #feca57;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .welcome-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+        }
+
+        .user-info {
+            text-align: center;
+        }
+
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2rem;
+            color: white;
+        }
+
+        .user-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .user-role {
+            background: rgba(255,107,107,0.1);
+            color: #ff6b6b;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.3s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #dc3545, #c0392b);
+        }
+
+        .recent-detections {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .detection-item {
+            background: rgba(255,255,255,0.9);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .detection-plate {
+            font-weight: bold;
+            color: #ff6b6b;
+            font-size: 1.1rem;
+        }
+
+        .detection-confidence {
+            background: rgba(255,107,107,0.1);
+            color: #ff6b6b;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+        }
+
+        .detection-date {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ALPR Dashboard</h1>
+            <p class="subtitle">Automatic License Plate Recognition System</p>
+        </header>
+
+        <div class="dashboard-content">
+            <div class="welcome-section">
+                <div class="user-info">
+                    <div class="user-avatar">👤</div>
+                    <div class="user-name">Welcome, {{ session.get('username', 'User') }}!</div>
+                    <div class="user-role">Role: {{ session.get('role', 'User') }}</div>
+                </div>
+                <div class="action-buttons">
+                    <a href="/upload" class="btn">📤 Upload Image</a>
+                    <a href="/history" class="btn">📋 View History</a>
+                    <a href="/logout" class="btn logout-btn">🚪 Logout</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📊 System Statistics</h3>
+                <div class="stat-value">5</div>
+                <div class="stat-label">Detection Methods Available</div>
+            </div>
+
+            <div class="card">
+                <h3>🎯 Total Detections</h3>
+                <div class="stat-value">0</div>
+                <div class="stat-label">License Plates Found</div>
+            </div>
+
+            <div class="card">
+                <h3>⚡ Average Confidence</h3>
+                <div class="stat-value">85%</div>
+                <div class="stat-label">Detection Accuracy</div>
+            </div>
+
+            <div class="card">
+                <h3>⏱️ Processing Time</h3>
+                <div class="stat-value">2.3s</div>
+                <div class="stat-label">Average Speed</div>
+            </div>
+        </div>
+
+        <div class="recent-detections">
+            <h3>🔍 Recent Detections</h3>
+            <div class="detection-item">
+                <div>
+                    <div class="detection-plate">MH12AB1234</div>
+                    <div class="detection-confidence">85%</div>
+                    <div class="detection-date">2 hours ago</div>
+                </div>
+            </div>
+            <div class="detection-item">
+                <div>
+                    <div class="detection-plate">KA01CD5678</div>
+                    <div class="detection-confidence">92%</div>
+                    <div class="detection-date">5 hours ago</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

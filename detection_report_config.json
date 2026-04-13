@@ -1,0 +1,14 @@
+{
+  "total_detections": 0,
+  "successful_detections": 0,
+  "failed_detections": 0,
+  "duplicate_detections": 0,
+  "avg_confidence": 0.0,
+  "avg_processing_time": 0.0,
+  "method_distribution": {},
+  "confidence_distribution": {
+    "high": 0,
+    "medium": 0,
+    "low": 0
+  }
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History - ALPR System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+        }
+
+        .nav-buttons {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 10px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .history-section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .history-item {
+            background: rgba(255,255,255,0.9);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .history-plate {
+            font-weight: bold;
+            color: #ff6b6b;
+            font-size: 1.1rem;
+        }
+
+        .history-confidence {
+            background: rgba(255,107,107,0.1);
+            color: #ff6b6b;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+        }
+
+        .history-date {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #666;
+            font-size: 1.1rem;
+            margin: 50px 0;
+        }
+
+        .no-history i {
+            font-size: 3rem;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .history-item {
+                flex-direction: column;
+                text-align: left;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>ALPR History</h1>
+            <p class="subtitle">Detection Records</p>
+        </header>
+
+        <div class="nav-buttons">
+            <a href="/upload" class="nav-btn">📤 Upload</a>
+            <a href="/dashboard" class="nav-btn">📊 Dashboard</a>
+            <a href="/login" class="nav-btn">🔐 Login</a>
+        </div>
+
+        <div class="history-section">
+            <div id="historyContainer">
+                <!-- History items will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const history = await response.json();
+
+                if (response.ok) {
+                    displayHistory(history);
+                } else {
+                    showError('Failed to load history');
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+                showError('Network error: ' + error.message);
+            }
+        }
+
+        function displayHistory(history) {
+            const container = document.getElementById('historyContainer');
+            container.innerHTML = '';
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="no-history">
+                        <i class="fas fa-history"></i>
+                        <p>No detection history found</p>
+                        <p>Upload an image to start detecting license plates!</p>
+                    </div>
+                `;
+            } else {
+                history.forEach(item => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    historyItem.innerHTML = `
+                        <div>
+                            <div class="history-plate">${item.detected_plate || 'N/A'}</div>
+                            <div class="history-date">${new Date(item.created_at || Date.now()).toLocaleString()}</div>
+                        </div>
+                        <div class="history-confidence">${Math.round((item.confidence || 0) * 100)}%</div>
+                    `;
+                    container.appendChild(historyItem);
+                });
+            }
+        }
+
+        function showError(message) {
+            // Simple error display
+            const errorDiv = document.createElement('div');
+            errorDiv.style.cssText = `
+                background: rgba(255,107,107,0.1);
+                color: #ff6b6b;
+                padding: 15px;
+                border-radius: 10px;
+                margin: 20px;
+                text-align: center;
+                border: 1px solid #ff6b6b;
+            `;
+            errorDiv.textContent = message;
+            errorDiv.style.position = 'fixed';
+            errorDiv.style.top = '50%';
+            errorDiv.style.left = '50%';
+            errorDiv.style.transform = 'translate(-50%, -50%)';
+            errorDiv.style.zIndex = '1000';
+            errorDiv.style.padding = '20px';
+            errorDiv.style.borderRadius = '10px';
+            errorDiv.style.background = 'rgba(255,255,255,0.95)';
+            errorDiv.style.boxShadow = '0 10px 30px rgba(0,0,0,0.2)';
+            document.body.appendChild(errorDiv);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        // Load history when page loads
+        loadHistory();
+    </script>
+</body>
+</html>

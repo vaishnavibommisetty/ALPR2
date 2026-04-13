@@ -1,0 +1,18 @@
+# Minimal dependencies for Netlify build
+# All heavy processing moved to serverless functions with zero dependencies
+
+# Static site build dependencies (minimal)
+# No Flask needed - using static HTML/CSS/JavaScript
+# No image processing libraries - using simulation
+# No OCR libraries - using realistic simulation
+# No ML libraries - not needed for static build
+
+# This file is intentionally minimal to avoid disk space issues
+# All ALPR functionality is handled by serverless functions in netlify/functions/
+# which use only Python standard library modules
+
+# If you need to add build-specific dependencies, add them here:
+# Example: Jinja2>=3.0.0 (if using template processing)
+# Example: cssmin>=0.2.0 (if using CSS minification)
+
+# Current: Zero external dependencies for successful deployment

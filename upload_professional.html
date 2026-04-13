@@ -1,0 +1,227 @@
+{% extends "professional_base.html" %}
+
+{% block title %}Upload Image - ALPR System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2 class="card-title">Upload Image for License Plate Detection</h2>
+    
+    <div class="upload-area" id="uploadArea">
+        <div class="upload-content">
+            <div class="upload-icon">+</div>
+            <h3>Drag & Drop Image Here</h3>
+            <p>or click to browse</p>
+            <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        </div>
+    </div>
+    
+    <div id="uploadProgress" style="display: none;">
+        <div class="loading">
+            <div class="spinner"></div>
+            <div>Processing image...</div>
+        </div>
+    </div>
+    
+    <div id="uploadResult" style="display: none;">
+        <!-- Results will be displayed here -->
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="card-title">Recent Detections</h2>
+    <div id="recentDetections">
+        <div class="loading">
+            <div class="spinner"></div>
+            <div>Loading recent detections...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const uploadResult = document.getElementById('uploadResult');
+    
+    // Click to upload
+    uploadArea.addEventListener('click', () => {
+        fileInput.click();
+    });
+    
+    // Drag and drop
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFileUpload(files[0]);
+        }
+    });
+    
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileUpload(e.target.files[0]);
+        }
+    });
+    
+    function handleFileUpload(file) {
+        // Validate file
+        if (!file.type.startsWith('image/')) {
+            showError('Please select an image file');
+            return;
+        }
+        
+        if (file.size > 16 * 1024 * 1024) {
+            showError('File size must be less than 16MB');
+            return;
+        }
+        
+        // Show progress
+        uploadArea.style.display = 'none';
+        uploadProgress.style.display = 'block';
+        uploadResult.style.display = 'none';
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('image', file);
+        
+        // Upload file
+        fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            showResult(data);
+            loadRecentDetections(); // Refresh recent detections
+        })
+        .catch(error => {
+            console.error('Upload error:', error);
+            showError('Upload failed. Please try again.');
+        })
+        .finally(() => {
+            uploadProgress.style.display = 'none';
+            uploadArea.style.display = 'block';
+        });
+    }
+    
+    function showResult(data) {
+        uploadResult.style.display = 'block';
+        uploadResult.innerHTML = `
+            <div class="alert ${data.success ? 'alert-success' : 'alert-danger'}">
+                <h3>Detection Result</h3>
+                <p><strong>Plate Number:</strong> ${data.plate_number}</p>
+                <p><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(1)}%</p>
+                <p><strong>Method:</strong> ${data.method}</p>
+                <p><strong>Processing Time:</strong> ${data.processing_time.toFixed(3)}s</p>
+                ${data.duplicate ? '<p><strong>Note:</strong> This is a duplicate detection</p>' : ''}
+            </div>
+        `;
+    }
+    
+    function showError(message) {
+        uploadResult.style.display = 'block';
+        uploadResult.innerHTML = `
+            <div class="alert alert-danger">
+                <h3>Error</h3>
+                <p>${message}</p>
+            </div>
+        `;
+    }
+    
+    function loadRecentDetections() {
+        fetch('/api/history')
+        .then(response => response.json())
+        .then(data => {
+            displayRecentDetections(data.slice(0, 5));
+        })
+        .catch(error => {
+            console.error('Error loading recent detections:', error);
+        });
+    }
+    
+    function displayRecentDetections(detections) {
+        const container = document.getElementById('recentDetections');
+        
+        if (detections.length === 0) {
+            container.innerHTML = '<p>No recent detections found</p>';
+            return;
+        }
+        
+        const table = `
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Plate Number</th>
+                        <th>Confidence</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${detections.map(detection => `
+                        <tr>
+                            <td>${detection.detected_plate}</td>
+                            <td>
+                                <span class="badge ${getConfidenceClass(detection.confidence)}">
+                                    ${(detection.confidence * 100).toFixed(1)}%
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge badge-primary">${detection.method}</span>
+                            </td>
+                            <td>
+                                <span class="badge ${getStatusClass(detection.detection_status)}">
+                                    ${detection.detection_status}
+                                </span>
+                            </td>
+                            <td>${formatTime(detection.created_at)}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+        
+        container.innerHTML = table;
+    }
+    
+    function getConfidenceClass(confidence) {
+        if (confidence >= 0.8) return 'badge-success';
+        if (confidence >= 0.6) return 'badge-warning';
+        return 'badge-danger';
+    }
+    
+    function getStatusClass(status) {
+        switch(status) {
+            case 'success': return 'badge-success';
+            case 'failed': return 'badge-danger';
+            case 'duplicate': return 'badge-warning';
+            default: return 'badge-danger';
+        }
+    }
+    
+    function formatTime(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleString();
+    }
+    
+    // Load recent detections on page load
+    loadRecentDetections();
+});
+</script>
+{% endblock %}

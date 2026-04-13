@@ -1,0 +1,251 @@
+{% extends "professional_base.html" %}
+
+{% block title %}Detection History - ALPR System{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 class="card-title" style="margin: 0;">Detection History</h2>
+        <div class="export-buttons">
+            <button class="btn" onclick="exportHistory('excel')">Export Excel</button>
+        </div>
+    </div>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="totalCount">-</div>
+            <div class="stat-label">Total Detections</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="successCount">-</div>
+            <div class="stat-label">Successful</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="failedCount">-</div>
+            <div class="stat-label">Failed</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="avgConfidence">-</div>
+            <div class="stat-label">Avg Confidence</div>
+        </div>
+    </div>
+    
+    <div id="historyContent">
+        <div class="loading">
+            <div class="spinner"></div>
+            <div>Loading detection history...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadHistory();
+    loadStats();
+});
+
+function loadHistory() {
+    fetch('/api/history')
+    .then(response => response.json())
+    .then(data => {
+        displayHistory(data);
+    })
+    .catch(error => {
+        console.error('Error loading history:', error);
+        showError('Failed to load detection history');
+    });
+}
+
+function loadStats() {
+    fetch('/api/history/stats')
+    .then(response => response.json())
+    .then(data => {
+        displayStats(data);
+    })
+    .catch(error => {
+        console.error('Error loading stats:', error);
+    });
+}
+
+function displayHistory(detections) {
+    const container = document.getElementById('historyContent');
+    
+    if (detections.length === 0) {
+        container.innerHTML = '<p>No detection history found</p>';
+        return;
+    }
+    
+    const table = `
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Plate Number</th>
+                    <th>Confidence</th>
+                    <th>Method</th>
+                    <th>Processing Time</th>
+                    <th>Status</th>
+                    <th>User</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${detections.map(detection => `
+                    <tr>
+                        <td><strong>${detection.detected_plate}</strong></td>
+                        <td>
+                            <span class="badge ${getConfidenceClass(detection.confidence)}">
+                                ${(detection.confidence * 100).toFixed(1)}%
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-primary">${detection.method}</span>
+                        </td>
+                        <td>${detection.processing_time.toFixed(3)}s</td>
+                        <td>
+                            <span class="badge ${getStatusClass(detection.detection_status)}">
+                                ${detection.detection_status}
+                            </span>
+                        </td>
+                        <td>${detection.username || 'Anonymous'}</td>
+                        <td>${formatTime(detection.created_at)}</td>
+                        <td>
+                            <button class="btn btn-secondary" onclick="viewDetails(${detection.id})">Details</button>
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+    
+    container.innerHTML = table;
+}
+
+function displayStats(stats) {
+    const overall = stats.overall_stats;
+    
+    document.getElementById('totalCount').textContent = overall.total_detections;
+    document.getElementById('successCount').textContent = overall.successful_detections;
+    document.getElementById('failedCount').textContent = overall.failed_detections;
+    document.getElementById('avgConfidence').textContent = (overall.avg_confidence * 100).toFixed(1) + '%';
+}
+
+function getConfidenceClass(confidence) {
+    if (confidence >= 0.8) return 'badge-success';
+    if (confidence >= 0.6) return 'badge-warning';
+    return 'badge-danger';
+}
+
+function getStatusClass(status) {
+    switch(status) {
+        case 'success': return 'badge-success';
+        case 'failed': return 'badge-danger';
+        case 'duplicate': return 'badge-warning';
+        default: return 'badge-danger';
+    }
+}
+
+function formatTime(timestamp) {
+    const date = new Date(timestamp);
+    return date.toLocaleString();
+}
+
+function exportHistory(format) {
+    try {
+        const userSpecific = true;
+        fetch(`/api/history/export?format=${format}&user_specific=${userSpecific}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            // Get filename from Content-Disposition header or create default
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'detection_history.xlsx';
+            
+            if (contentDisposition && contentDisposition.includes('filename=')) {
+                filename = contentDisposition.split('filename=')[1].replace(/"/g, '');
+            } else {
+                // Create default filename with timestamp
+                const timestamp = new Date().toISOString().split('T')[0];
+                filename = `detection_history_${timestamp}.xlsx`;
+            }
+            
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            console.log('Excel export completed successfully');
+        })
+        .catch(error => {
+            console.error('Export error:', error);
+            alert('Excel export failed. Please try again.');
+        });
+    } catch (error) {
+        console.error('Export error:', error);
+        alert('Excel export failed. Please try again.');
+    }
+}
+
+function viewDetails(detectionId) {
+    fetch(`/api/detection/details/${detectionId}`)
+    .then(response => response.json())
+    .then(details => {
+        showDetailsModal(details);
+    })
+    .catch(error => {
+        console.error('Error loading details:', error);
+        alert('Failed to load detection details');
+    });
+}
+
+function showDetailsModal(details) {
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(0,0,0,0.8); display: flex; align-items: center; 
+        justify-content: center; z-index: 1000;
+    `;
+    
+    modal.innerHTML = `
+        <div style="background: #2d2d2d; padding: 30px; border-radius: 8px; max-width: 600px; max-height: 80vh; overflow-y: auto; border: 1px solid #404040;">
+            <h2 style="color: #ffffff; margin-bottom: 20px;">Detection Details</h2>
+            <div style="display: grid; gap: 15px;">
+                <div><strong>Plate Number:</strong> ${details.detected_plate}</div>
+                <div><strong>Confidence:</strong> ${(details.confidence * 100).toFixed(1)}%</div>
+                <div><strong>Method:</strong> ${details.method}</div>
+                <div><strong>Processing Time:</strong> ${details.processing_time.toFixed(3)}s</div>
+                <div><strong>Status:</strong> ${details.detection_status}</div>
+                <div><strong>User:</strong> ${details.username || 'Anonymous'}</div>
+                <div><strong>Created At:</strong> ${new Date(details.created_at).toLocaleString()}</div>
+                ${details.image_url ? `<div><strong>Image:</strong> <img src="${details.image_url}" style="max-width: 200px; border-radius: 4px;"></div>` : ''}
+            </div>
+            <button onclick="this.parentElement.parentElement.remove()" style="margin-top: 20px; padding: 10px 20px; background: #4a9eff; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    modal.addEventListener('click', function(e) {
+        if (e.target === modal) modal.remove();
+    });
+}
+
+function showError(message) {
+    const container = document.getElementById('historyContent');
+    container.innerHTML = `
+        <div class="alert alert-danger">
+            <h3>Error</h3>
+            <p>${message}</p>
+        </div>
+    `;
+}
+</script>
+{% endblock %}
